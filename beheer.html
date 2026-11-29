@@ -79,6 +79,18 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--inkt)}
 .acties fieldset{border:1px solid var(--lijn);border-radius:10px;padding:10px 12px}
 .acties legend{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--inkt-zacht);padding:0 6px}
 .acties .rij input[type=number]{width:80px}
+.fotoraster{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.fotokaart{display:flex;flex-direction:column;gap:8px;padding:12px;min-width:0}
+.fotovak{display:flex;align-items:center;justify-content:center;height:180px;background:#E4DAC2;border:1px solid var(--lijn);border-radius:10px;overflow:hidden;cursor:pointer;padding:0;font:inherit;font-size:13px;color:var(--inkt-zacht)}
+.fotovak img{width:100%;height:100%;object-fit:cover;display:block}
+.fotodetail{display:flex;gap:20px;flex-wrap:wrap;margin-bottom:14px}
+.fotogroot{flex:1 1 420px;min-width:0;background:#E4DAC2;border:1px solid var(--lijn);border-radius:12px;display:flex;align-items:center;justify-content:center;min-height:240px;max-height:78vh;overflow:auto;color:var(--inkt-zacht)}
+.fotogroot img{max-width:100%;max-height:76vh;display:block;cursor:zoom-in}
+.fotogroot.zoom{align-items:flex-start;justify-content:flex-start}
+.fotogroot.zoom img{max-width:none;max-height:none;cursor:zoom-out}
+.fotoinfo{flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:12px}
+.fotoinfo dl{display:grid;grid-template-columns:120px 1fr;gap:4px 10px;font-size:13.5px}
+.fotoinfo dt{color:var(--inkt-zacht)}
 footer{text-align:center;font-size:12px;color:var(--inkt-zacht);padding:26px}
 </style>
 </head>
@@ -91,6 +103,7 @@ footer{text-align:center;font-size:12px;color:var(--inkt-zacht);padding:26px}
     <button data-tab="geo">Waar &amp; wat</button>
     <button data-tab="codes">Cadeaucodes</button>
     <button data-tab="partners">Partners</button>
+    <button data-tab="leer">Leerfoto's<span id="navLeer"></span></button>
     <button data-tab="beveiliging">Beveiliging</button>
     <button data-tab="log">Logboek</button>
     <button data-tab="bezoek">Bezoekers &amp; resultaat</button>
@@ -114,6 +127,7 @@ footer{text-align:center;font-size:12px;color:var(--inkt-zacht);padding:26px}
   <section id="tab-dash" hidden>
     <div class="kop-rij"><h2>Dashboard</h2><span class="zacht" id="dashTijd"></span><button class="knop klein licht" id="dashVernieuw">Vernieuwen</button></div>
     <div id="dashPeriodes" class="rooster k4" style="margin-bottom:14px"></div>
+    <div id="dashLeer" style="margin-bottom:14px" hidden></div>
     <div class="rooster k2" style="margin-bottom:14px">
       <div class="kaart"><h3>Laatste 30 dagen: analyses per dag</h3><svg class="spark" id="sparkAnalyses"></svg><div class="zacht" id="sparkAnalysesNoot"></div></div>
       <div class="kaart"><h3>Laatste 30 dagen: netto omzet per dag</h3><svg class="spark" id="sparkOmzet"></svg><div class="zacht" id="sparkOmzetNoot"></div></div>
@@ -207,6 +221,28 @@ footer{text-align:center;font-size:12px;color:var(--inkt-zacht);padding:26px}
       <p class="zacht" style="margin-top:10px">Netto = omzet na terugbetalingen, min btw, min betaal- en winkelkosten, min AI-kosten van die klanten, binnen de looptijd na aanmelding. Tarieven uit Bezoekers &amp; resultaat. Onder de drempel schuift de commissie door naar het volgende kwartaal; uitbetalingen houdt deze versie nog niet bij.</p></div>
   </section>
 
+  <section id="tab-leer" hidden>
+    <div class="kop-rij"><h2>Leerfoto's</h2><span class="zacht" id="lTijd"></span><button class="knop klein licht" id="lVernieuw">Vernieuwen</button></div>
+    <div id="lTegels" class="rooster k4" style="margin-bottom:14px"></div>
+    <div class="kaart" style="margin-bottom:14px">
+      <div class="rij">
+        <label class="zacht" for="lVoet">Foto</label>
+        <select id="lVoet"><option value="">alle</option><option value="beide">beide voeten op één foto</option><option value="los">twee losse foto's</option></select>
+        <label class="zacht" for="lTaal">Taal</label>
+        <select id="lTaal"><option value="">alle</option></select>
+        <label class="zacht" for="lPeriode">Periode</label>
+        <select id="lPeriode"><option value="">alles</option><option value="7">laatste 7 dagen</option><option value="30">laatste 30 dagen</option><option value="365">laatste 12 maanden</option></select>
+        <span id="lKlantFilter"></span>
+        <span class="zacht" style="margin-left:auto" id="lTelling"></span>
+      </div>
+    </div>
+    <div id="lMelding"></div>
+    <div id="lDetail" class="kaart fotodetail" hidden></div>
+    <div id="lRaster" class="fotoraster"></div>
+    <div class="rij" style="margin-top:14px;justify-content:center"><button class="knop klein licht" id="lVorige">Vorige</button><button class="knop klein licht" id="lVolgende">Volgende</button></div>
+    <p class="zacht" style="margin-top:12px">Alleen foto's van klanten die daar zelf ja op zeiden. Ze verdwijnen vanzelf na 24 maanden, of meteen als de klant de toestemming intrekt of het account verwijdert. Bekijken en wissen komen in het Logboek. Downloaden kan hier bewust niet.</p>
+  </section>
+
   <section id="tab-beveiliging" hidden>
     <div class="kop-rij"><h2>Beveiliging</h2><span class="zacht">Registreren, inloggen, wachtwoordherstel en adreswijzigingen, met IP-adres. Bewaard 90 dagen. Elke inzage komt in het logboek.</span></div>
     <div class="kaart" style="margin-bottom:14px"><div class="rij">
@@ -244,7 +280,7 @@ footer{text-align:center;font-size:12px;color:var(--inkt-zacht);padding:26px}
     </div>
   </section>
 </main>
-<footer>Toe Reading · Beheer 2.0 · v1.9 (28 nov 2026, partners en uitgegeven codes) · alleen voor beheer, alle data via beveiligde admin-functies</footer>
+<footer>Toe Reading · Beheer 2.0 · v1.10 (29 nov 2026, leerfoto's) · alleen voor beheer, alle data via beveiligde admin-functies</footer>
 
 <script>
 const SB_URL = 'https://kfdtppnwhljivbcutxcm.supabase.co';
@@ -291,7 +327,7 @@ async function rpc(naam, body){
 }
 
 /* ---- navigatie ---- */
-const tabs = ['dash','klanten','klant','geo','codes','partners','beveiliging','log','bezoek'];
+const tabs = ['dash','klanten','klant','geo','codes','partners','leer','beveiliging','log','bezoek'];
 function toon(tab){
   for(const t of tabs) document.getElementById('tab-' + t).hidden = (t !== tab);
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('actief', b.dataset.tab === tab || (tab === 'klant' && b.dataset.tab === 'klanten')));
@@ -328,6 +364,7 @@ function laad(tab){
   else if(tab === 'geo') laadGeo();
   else if(tab === 'codes') laadCodes();
   else if(tab === 'partners') laadPartners();
+  else if(tab === 'leer') laadLeer();
   else if(tab === 'log') laadLog();
   else if(tab === 'beveiliging') laadBeveiliging();
   else if(tab === 'bezoek') laadBezoek();
@@ -340,6 +377,7 @@ async function laadDash(){
   el.innerHTML = '<div class="zacht">Laden…</div>';
   try{ dashData = await rpc('admin_dashboard', {}); }catch(e){ el.innerHTML = '<div class="melding fout">' + esc(e.message) + '</div>'; return; }
   const d = dashData;
+  laadDashLeer();
   document.getElementById('dashTijd').textContent = 'bijgewerkt ' + dt(d.nu);
   el.innerHTML = (d.periodes || []).map(p => '<div class="kaart tegel' + (/jaar/.test(p.naam) ? ' jaar' : '') + '"><div class="lbl">' + esc(p.naam) + '</div><div class="get">' + euro(p.omzet_cent) + '</div><div class="sub">' + p.betalingen + ' betaling' + (p.betalingen === 1 ? '' : 'en') + (p.refunds ? ', ' + p.refunds + ' refund' + (p.refunds === 1 ? '' : 's') : '') + '</div><div class="sub" style="margin-top:8px"><b>' + p.accounts + '</b> nieuwe accounts · <b>' + p.actieve_klanten + '</b> actief</div><div class="sub"><b>' + p.analyses + '</b> analyses · <b>' + p.verhalen + '</b> verhalen · <b>' + p.vragen + '</b> vragen' + (p.duo ? ' · <b>' + p.duo + '</b> duo' : '') + '</div><div class="sub"><b>' + p.lezingen_bewaard + '</b> lezingen bewaard</div></div>').join('');
   const rij = (k, v) => '<td>' + k + '</td><td class="get2">' + euro(v.omzet_cent) + '</td><td>' + v.betalingen + (v.refunds ? ' <span class="zacht">(' + v.refunds + ' refund' + (v.refunds === 1 ? '' : 's') + ')</span>' : '') + '</td><td>' + v.accounts + '</td><td>' + v.analyses + '</td>' + (v.verhalen !== undefined ? '<td>' + v.verhalen + '</td><td>' + v.vragen + '</td>' : '');
@@ -491,6 +529,7 @@ async function openKlant(id){
   let d;
   try{ d = await rpc('admin_klant', { p_id: id }); }catch(e){ melding(document.getElementById('klantMelding'), e.message, 'fout'); return; }
   huidigeKlant = d;
+  laadKlantLeer(id);
   const p = d.profiel || {}, t = d.tegoed || {};
   document.getElementById('klantTitel').textContent = p.email || '?';
   document.getElementById('klantSub').textContent = (p.naam ? p.naam + ' · ' : '') + 'sinds ' + dag(p.aangemaakt);
@@ -701,6 +740,155 @@ function bzToonVast(r, k){
 }
 document.getElementById('bzVernieuw').addEventListener('click', laadBezoek);
 document.getElementById('bzVastKnop').addEventListener('click', () => { const el = document.getElementById('bzVast'); el.dataset.open = el.hidden ? '1' : '0'; el.hidden = !el.hidden; });
+
+/* ---- leerfoto's (v1.10) ---- */
+const lFotoCache = new Map();
+const lStaat = { vanaf: 0, per: 12, totaal: 0, gebruiker: null, email: '', open: null };
+let lObs = null, lKlantNu = null;
+const $l = id => document.getElementById(id);
+const kB = b => { const n = Number(b || 0); return n >= 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' kB'; };
+const lVoetNaam = v => v === 'beide' ? 'beide voeten op één foto' : v === 'f1' ? 'foto 1 van 2' : v === 'f2' ? 'foto 2 van 2' : (v || '·');
+async function lFoto(id){
+  if(lFotoCache.has(id)) return lFotoCache.get(id);
+  const d = await rpc('admin_leer_foto', { p_id: id });
+  if(!d || !d.ok) throw new Error('Foto niet gevonden (misschien net gewist).');
+  const mime = /^image\/(jpeg|png|webp)$/.test(d.mime) ? d.mime : 'image/jpeg';
+  const o = { src: 'data:' + mime + ';base64,' + String(d.b64 || '').replace(/[^A-Za-z0-9+\/=]/g, ''), vormen: d.vormen || null };
+  lFotoCache.set(id, o);
+  return o;
+}
+function lVormen(v){
+  const sel = v && v.sel && typeof v.sel === 'object' ? v.sel : {};
+  const stuk = o => { if(o == null) return ''; if(typeof o !== 'object') return String(o); return Object.keys(o).filter(k => o[k] !== false && o[k] != null && o[k] !== '').map(k => o[k] === true ? k : k + ': ' + (typeof o[k] === 'object' ? JSON.stringify(o[k]) : o[k])).join(', '); };
+  const tenen = Object.keys(sel).sort().map(k => ({ k: k, t: stuk(sel[k]) }));
+  let h = tenen.some(x => x.t) ? '<div class="tenenchips">' + tenen.map(x => '<span><b>' + esc(x.k) + '</b>' + esc(x.t || '·') + '</span>').join('') + '</div>' : '<div class="zacht">Bij deze foto zijn geen vormen vastgelegd.</div>';
+  const plek = v && v.plek ? stuk(v.plek) : '';
+  if(plek) h += '<div class="zacht" style="margin-top:6px">Plek: ' + esc(plek) + '</div>';
+  return h;
+}
+function lTegelsToon(o){
+  const tegel = (lbl, get, sub, jaar) => '<div class="kaart tegel' + (jaar ? ' jaar' : '') + '"><div class="lbl">' + lbl + '</div><div class="get">' + get + '</div><div class="sub">' + sub + '</div></div>';
+  $l('lTegels').innerHTML =
+    tegel('Bewaarde foto\'s', Number(o.fotos || 0), kB(o.bytes) + ' in totaal') +
+    tegel('Klanten met toestemming', Number(o.akkoord || 0), 'van ' + Number(o.accounts || 0) + ' accounts · ' + Number(o.gevraagd || 0) + ' keer gevraagd') +
+    tegel('Erbij, laatste 7 dagen', Number(o.erbij_7d || 0), 'ingetrokken: ' + Number(o.ingetrokken || 0) + ' keer, ' + Number(o.gewist_bij_intrekken || 0) + ' foto(\'s) gewist') +
+    tegel('Eerste wisdatum', o.eerste_wis ? esc(dag(o.eerste_wis)) : '·', 'vanzelf, 24 maanden na bewaren', true);
+  $l('lTijd').textContent = 'bijgewerkt ' + dt(o.nu);
+  $l('navLeer').textContent = ' (' + Number(o.fotos || 0) + ')';
+  const sel = $l('lTaal'), was = sel.value;
+  sel.innerHTML = '<option value="">alle</option>' + (o.talen || []).map(t => '<option value="' + esc(t) + '">' + esc(t) + '</option>').join('');
+  sel.value = (o.talen || []).indexOf(was) >= 0 ? was : '';
+}
+async function laadLeer(){
+  melding($l('lMelding'), '');
+  $l('lRaster').innerHTML = '<div class="zacht">Laden…</div>';
+  try{ lTegelsToon(await rpc('admin_leer_overzicht', {})); }
+  catch(e){ $l('lRaster').innerHTML = ''; melding($l('lMelding'), e.message, 'fout'); return; }
+  await laadLeerLijst();
+}
+async function laadLeerLijst(){
+  const raster = $l('lRaster');
+  if(lObs){ lObs.disconnect(); lObs = null; }
+  $l('lKlantFilter').innerHTML = lStaat.gebruiker ? '<span class="chip b">alleen ' + esc(lStaat.email || 'deze klant') + '</span><button class="knop klein licht" id="lKlantWeg">Toon alle klanten</button>' : '';
+  if(lStaat.gebruiker) $l('lKlantWeg').addEventListener('click', () => { lStaat.gebruiker = null; lStaat.email = ''; lStaat.vanaf = 0; laadLeerLijst(); });
+  let d;
+  try{
+    d = await rpc('admin_leer_lijst', { p_voet: $l('lVoet').value || null, p_taal: $l('lTaal').value || null, p_dagen: $l('lPeriode').value ? Number($l('lPeriode').value) : null, p_gebruiker: lStaat.gebruiker, p_limiet: lStaat.per, p_vanaf: lStaat.vanaf });
+  }catch(e){ raster.innerHTML = ''; melding($l('lMelding'), e.message, 'fout'); return; }
+  const rijen = (d && d.rijen) || [];
+  lStaat.totaal = Number((d && d.totaal) || 0);
+  if(!rijen.length && lStaat.vanaf > 0){ lStaat.vanaf = Math.max(0, lStaat.vanaf - lStaat.per); return laadLeerLijst(); }
+  $l('lTelling').textContent = lStaat.totaal ? (lStaat.vanaf + 1) + ' tot en met ' + (lStaat.vanaf + rijen.length) + ' van ' + lStaat.totaal + ', nieuwste eerst' : '';
+  $l('lVorige').disabled = lStaat.vanaf <= 0;
+  $l('lVolgende').disabled = lStaat.vanaf + rijen.length >= lStaat.totaal;
+  if(!rijen.length){ raster.innerHTML = '<div class="zacht">Geen foto\'s bij deze keuze.</div>'; return; }
+  raster.innerHTML = rijen.map(f => '<div class="kaart fotokaart" data-foto="' + esc(f.id) + '">' +
+    '<button class="fotovak" data-bekijk="' + esc(f.id) + '" aria-label="Bekijk de foto van ' + esc(dt(f.aangemaakt)) + '">laadt…</button>' +
+    '<div><b>' + esc(dt(f.aangemaakt)) + '</b></div>' +
+    '<div class="zacht">' + (f.email ? '<a href="#" data-klant="' + esc(f.gebruiker) + '">' + esc(f.email) + '</a>' : 'onbekende klant') + '</div>' +
+    '<div><span class="chip">' + esc(lVoetNaam(f.voet)) + '</span><span class="chip">' + esc(f.taal || '?') + '</span><span class="chip">' + kB(f.bytes) + '</span></div>' +
+    '<button class="knop klein licht" data-bekijk="' + esc(f.id) + '">Bekijk</button></div>').join('');
+  const perId = {}; rijen.forEach(f => { perId[f.id] = f; });
+  raster.querySelectorAll('[data-bekijk]').forEach(b => b.addEventListener('click', () => lBekijk(perId[b.dataset.bekijk])));
+  raster.querySelectorAll('a[data-klant]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); openKlant(a.dataset.klant); }));
+  const vul = async vak => {
+    try{ const o = await lFoto(vak.dataset.bekijk); vak.innerHTML = '<img alt="" src="' + o.src + '">'; }
+    catch(e){ vak.textContent = 'foto laadt niet'; }
+  };
+  const vakken = raster.querySelectorAll('.fotovak');
+  if('IntersectionObserver' in window){
+    lObs = new IntersectionObserver(items => items.forEach(it => { if(it.isIntersecting){ lObs.unobserve(it.target); vul(it.target); } }), { rootMargin: '200px' });
+    vakken.forEach(v => lObs.observe(v));
+  }else vakken.forEach(vul);
+}
+async function lBekijk(f){
+  if(!f) return;
+  const el = $l('lDetail');
+  lStaat.open = f.id;
+  el.hidden = false;
+  el.innerHTML = '<div class="fotogroot" id="lGroot">laadt…</div><div class="fotoinfo"><h3>Foto van ' + esc(dt(f.aangemaakt)) + '</h3><dl>' +
+    '<dt>Klant</dt><dd>' + (f.email ? '<a href="#" id="lNaarKlant">' + esc(f.email) + '</a>' : 'onbekend') + '</dd>' +
+    '<dt>Foto</dt><dd>' + esc(lVoetNaam(f.voet)) + '</dd>' +
+    '<dt>Taal</dt><dd>' + esc(f.taal || '?') + '</dd>' +
+    '<dt>Lezing</dt><dd><code>' + esc(f.lezing || '·') + '</code></dd>' +
+    '<dt>Grootte</dt><dd>' + kB(f.bytes) + ', ' + esc(String(f.mime || '').replace('image/', '').toUpperCase()) + '</dd>' +
+    '<dt>Toestemming</dt><dd>' + (f.akkoord ? 'aan sinds ' + esc(dt(f.akkoord)) : 'niet (meer) aan') + '</dd>' +
+    '<dt>Wordt gewist</dt><dd>' + esc(dag(f.wist_op)) + ', of eerder als de klant intrekt of het account verwijdert</dd></dl>' +
+    '<div><div class="lbl" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--inkt-zacht);margin-bottom:4px">Wat de app zag</div><div id="lVormen" class="zacht">laadt…</div></div>' +
+    '<div class="rij" style="margin-top:auto"><button class="knop" id="lSluit">Sluiten</button><button class="knop rood" id="lWis">Wis deze foto</button></div>' +
+    '<div class="zacht">Klik op de foto voor volle grootte.</div></div>';
+  $l('lSluit').addEventListener('click', () => { el.hidden = true; el.innerHTML = ''; lStaat.open = null; });
+  if(f.email) $l('lNaarKlant').addEventListener('click', e => { e.preventDefault(); openKlant(f.gebruiker); });
+  $l('lWis').addEventListener('click', () => lWis(f));
+  try{ el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }catch(e){}
+  try{
+    const o = await lFoto(f.id);
+    if(lStaat.open !== f.id) return;
+    const g = $l('lGroot');
+    g.innerHTML = '<img alt="Voetfoto van ' + esc(dt(f.aangemaakt)) + '" src="' + o.src + '">';
+    g.querySelector('img').addEventListener('click', () => g.classList.toggle('zoom'));
+    $l('lVormen').className = ''; $l('lVormen').innerHTML = lVormen(o.vormen);
+  }catch(e){ if(lStaat.open === f.id){ $l('lGroot').textContent = e.message; $l('lVormen').textContent = '·'; } }
+}
+async function lWis(f){
+  const reden = prompt('Deze leerfoto wissen? Dit kan niet terug.\nGeef de reden (verplicht, komt in het Logboek):');
+  if(reden === null) return;
+  if(!reden.trim()){ melding($l('lMelding'), 'Niet gewist: een reden is verplicht.', 'fout'); return; }
+  try{
+    const r = await rpc('admin_leer_wis', { p_id: f.id, p_reden: reden.trim() });
+    if(!r || !r.ok) throw new Error(r && r.reden === 'niet_gevonden' ? 'Deze foto was al weg.' : 'Wissen lukte niet' + (r && r.reden ? ' (' + r.reden + ')' : '') + '.');
+    lFotoCache.delete(f.id);
+    $l('lDetail').hidden = true; $l('lDetail').innerHTML = ''; lStaat.open = null;
+    await laadLeer();
+    melding($l('lMelding'), 'Foto gewist. De reden staat in het Logboek.', 'goed');
+  }catch(e){ melding($l('lMelding'), e.message, 'fout'); }
+}
+['lVoet', 'lTaal', 'lPeriode'].forEach(id => $l(id).addEventListener('change', () => { lStaat.vanaf = 0; laadLeerLijst(); }));
+$l('lVernieuw').addEventListener('click', laadLeer);
+$l('lVorige').addEventListener('click', () => { lStaat.vanaf = Math.max(0, lStaat.vanaf - lStaat.per); laadLeerLijst(); });
+$l('lVolgende').addEventListener('click', () => { lStaat.vanaf += lStaat.per; laadLeerLijst(); });
+async function laadDashLeer(){
+  const el = $l('dashLeer');
+  try{
+    const o = await rpc('admin_leer_overzicht', {});
+    const n = Number(o.fotos || 0), a = Number(o.akkoord || 0);
+    el.innerHTML = '<button class="knop klein licht" id="dashLeerKnop">Leerfoto\'s: ' + n + ' bewaard · ' + a + ' klant' + (a === 1 ? '' : 'en') + ' met toestemming</button>';
+    el.hidden = false;
+    $l('navLeer').textContent = ' (' + n + ')';
+    $l('dashLeerKnop').addEventListener('click', () => { toon('leer'); laadLeer(); });
+  }catch(e){ el.hidden = true; el.innerHTML = ''; }
+}
+async function laadKlantLeer(id){
+  lKlantNu = id;
+  const oud = $l('klantLeer'); if(oud) oud.remove();
+  let d;
+  try{ d = await rpc('admin_leer_lijst', { p_gebruiker: id, p_limiet: 1, p_vanaf: 0 }); }catch(e){ return; }
+  if(lKlantNu !== id || $l('tab-klant').hidden) return;
+  const nu = $l('klantLeer'); if(nu) nu.remove();
+  const n = Number((d && d.totaal) || 0), email = (huidigeKlant && huidigeKlant.profiel && huidigeKlant.profiel.email) || '';
+  $l('klantProfiel').insertAdjacentHTML('beforeend', '<div class="zacht" id="klantLeer" style="margin-top:8px">Leerfoto\'s: ' + (d && d.akkoord ? 'toestemming aan sinds ' + esc(dt(d.akkoord)) : 'geen toestemming') + ' · ' + n + ' foto' + (n === 1 ? '' : '\'s') + ' bewaard' + (n ? ' · <a href="#" id="klantLeerToon">bekijk</a>' : '') + '</div>');
+  if(n) $l('klantLeerToon').addEventListener('click', e => { e.preventDefault(); lStaat.gebruiker = id; lStaat.email = email; lStaat.vanaf = 0; toon('leer'); laadLeer(); });
+}
 
 /* ---- codes ---- */
 async function laadCodes(){
