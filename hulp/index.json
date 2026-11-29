@@ -1,134 +1,134 @@
 {
  "nl": {
-  "bytes": 99035,
-  "md5": "9e3415faa4f87b97d5aba0300abcb789"
+  "bytes": 105006,
+  "md5": "5e3ae7b8e732827364fdb69895431349"
  },
  "en": {
-  "bytes": 98316,
-  "md5": "cf4506a23d5535574016b69846109434"
+  "bytes": 104318,
+  "md5": "2650856cf14e44d0c3ab377f23c829c3"
  },
  "de": {
-  "bytes": 105632,
-  "md5": "cdf4262b18ccffc240ff6c41a66591eb"
+  "bytes": 111870,
+  "md5": "ecb41ead6dc74025613f609066226005"
  },
  "fr": {
-  "bytes": 108228,
-  "md5": "cae8a3523c18a95b03b06a86c83e05e8"
+  "bytes": 114561,
+  "md5": "1ce795327db7f454c7739a7c37ebd21c"
  },
  "es": {
-  "bytes": 103608,
-  "md5": "fe2ec4fa7365a804e6a687a5c88d1700"
+  "bytes": 109402,
+  "md5": "3aed50db08ba41b82cfdde76d4c1678f"
  },
  "it": {
-  "bytes": 103125,
-  "md5": "5d635c486946cd4fde70c9ef9bbb9289"
+  "bytes": 109056,
+  "md5": "ef8826940ba94243b7fc899b309c028a"
  },
  "pt": {
-  "bytes": 103606,
-  "md5": "2edac1e36932aa8e3f8e22706dd76b40"
+  "bytes": 109522,
+  "md5": "f0d98b46d02fcf8474e9393513b9881e"
  },
  "pl": {
-  "bytes": 103940,
-  "md5": "1342d3a01f54fc59a2ff54ba0178c22c"
+  "bytes": 110106,
+  "md5": "4fb352dd1ca482dcd3526c71f00d2d87"
  },
  "ru": {
-  "bytes": 145101,
-  "md5": "b1604d275e18244526d089ca840114e9"
+  "bytes": 153481,
+  "md5": "25f060ff89264beabe51d228e5eef6de"
  },
  "tr": {
-  "bytes": 103523,
-  "md5": "74525a96582a147998f275ef1468f69d"
+  "bytes": 109440,
+  "md5": "60e18327696bd20f9caff504bb340223"
  },
  "ar": {
-  "bytes": 127023,
-  "md5": "e5fe0de42d6e8a0ba97fb9016f3193bb"
+  "bytes": 133793,
+  "md5": "937a6e967b9635347a871685fbbf890b"
  },
  "zh": {
-  "bytes": 95829,
-  "md5": "43005eff8d5c48aa9ce83d1a6482d196"
+  "bytes": 101305,
+  "md5": "20800d534435e2e1215ecd2f20f81d83"
  },
  "ja": {
-  "bytes": 120303,
-  "md5": "eb5ed09950ca6395628919f0f391532c"
+  "bytes": 127278,
+  "md5": "5afce5b5ef6c32e94f90c1eb800d2153"
  },
  "ko": {
-  "bytes": 109554,
-  "md5": "fd206e064ea2b86eee7093d79237f73d"
+  "bytes": 115642,
+  "md5": "8c445b800c974c03324aafad5e63a260"
  },
  "hi": {
-  "bytes": 180584,
-  "md5": "9df5b611dd8df1d618411adc3ed4b99a"
+  "bytes": 192020,
+  "md5": "8406592e6a36995070a06cbba5395c6f"
  },
  "id": {
-  "bytes": 103202,
-  "md5": "ad2d90e7bca8fb9062fc45ecf8816a8b"
+  "bytes": 109217,
+  "md5": "c4cfe4cd02576799a4f440b8453c0add"
  },
  "vi": {
-  "bytes": 121400,
-  "md5": "8adbd314fa664c3c18ef7f5c0bf2ecd4"
+  "bytes": 128365,
+  "md5": "242d34973fc2d9580baec11a3bceb8b4"
  },
  "th": {
-  "bytes": 181006,
-  "md5": "5e4e8ae99a612999c5bf2a5d01706e70"
+  "bytes": 191490,
+  "md5": "ebc772a68e798d57027ca0ea9311c954"
  },
  "uk": {
-  "bytes": 143515,
-  "md5": "e7c96fa3a1ebef98d6c77dd22d59b9cb"
+  "bytes": 151747,
+  "md5": "10c6f88096e082fffe979149f2094733"
  },
  "hu": {
-  "bytes": 106278,
-  "md5": "ad334846124c4d0e9948e90789869a8d"
+  "bytes": 112459,
+  "md5": "6e8aa6c69fb653f3d7ec74ec416fc583"
  },
  "bn": {
-  "bytes": 178474,
-  "md5": "6fd56771f1dce4b6b5b3f2bc14ac5c3c"
+  "bytes": 190074,
+  "md5": "40d0ed7809bc7b581e4b493a5eec9e2a"
  },
  "ur": {
-  "bytes": 139745,
-  "md5": "5aa2888117b817fd36190ef55faa2a65"
+  "bytes": 148369,
+  "md5": "bff24a57f321fc11fa46cd3e369b5cd7"
  },
  "fa": {
-  "bytes": 135149,
-  "md5": "e0ec53fc095fbce37c341525ab4d9128"
+  "bytes": 143462,
+  "md5": "d11987af41f1e58070a8982c80415070"
  },
  "ms": {
-  "bytes": 105313,
-  "md5": "fe97cd88dd5daefb7495dcba45c071e8"
+  "bytes": 111685,
+  "md5": "cbf164551ae4c012d8fd22166c02df57"
  },
  "tl": {
-  "bytes": 109617,
-  "md5": "94c7ac340b967add2c9d3a23a8adcf1a"
+  "bytes": 116236,
+  "md5": "b30fb694e3c9b344bc80570be4f7f6a6"
  },
  "el": {
-  "bytes": 155571,
-  "md5": "8574811e8db7a20ef58d52ef8e1e558f"
+  "bytes": 164981,
+  "md5": "3ce3db28dacf83065ec6cfb53dbe5e5c"
  },
  "cs": {
-  "bytes": 101506,
-  "md5": "85535ae20a273734bdb540ca77173ac5"
+  "bytes": 107326,
+  "md5": "359deb1a21ef19d332d90f24aecb77df"
  },
  "ro": {
-  "bytes": 106122,
-  "md5": "3a23c8343fc247d453d6b4424f968e03"
+  "bytes": 112406,
+  "md5": "4698cdb8f34a3616298572d8aaf0e4f3"
  },
  "sv": {
-  "bytes": 101006,
-  "md5": "5f974ff8e015cf43b141430be32fdc3e"
+  "bytes": 106880,
+  "md5": "7f1af9f3bb2f0736bede3a4d28c6604c"
  },
  "no": {
-  "bytes": 99500,
-  "md5": "7d55bfc062bd23a183161440061e78e4"
+  "bytes": 105242,
+  "md5": "6dbbb428cd1ce535b9d60a4e60b24246"
  },
  "da": {
-  "bytes": 99598,
-  "md5": "8a27c84a8e27ce375f7779678c916d68"
+  "bytes": 105307,
+  "md5": "3ecdf671dc12437a56cc3147955c6c8d"
  },
  "fi": {
-  "bytes": 103528,
-  "md5": "d556cfee7660ca555a4d48731c5a4597"
+  "bytes": 109299,
+  "md5": "d33b22620802d8581599291b18135bcc"
  },
  "zht": {
-  "bytes": 97022,
-  "md5": "3e29c358045758e4632df987bb3018e9"
+  "bytes": 102516,
+  "md5": "8ea9bd80d487a147992f68e6f4a8d5c8"
  }
 }
