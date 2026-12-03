@@ -281,7 +281,7 @@ footer{text-align:center;font-size:12px;color:var(--inkt-zacht);padding:26px}
     </div>
   </section>
 </main>
-<footer>Toe Reading · Beheer 2.0 · v1.11 (3 dec 2026, resultaat zonder eigen betalingen, App Store) · alleen voor beheer, alle data via beveiligde admin-functies</footer>
+<footer>Toe Reading · Beheer 2.0 · v1.12 (3 dec 2026, Google-schatting op de prijs van het moment) · alleen voor beheer, alle data via beveiligde admin-functies</footer>
 
 <script>
 const SB_URL = 'https://kfdtppnwhljivbcutxcm.supabase.co';
@@ -706,7 +706,7 @@ function bzToonResultaat(r, k, per){
   const api = r.api || {};
   let h = '<table><tbody>' + kop('Omzet')
     + rij('Web (iDEAL, kaart en wallet), inclusief btw', k.web, k.webN + (k.webN === 1 ? ' betaling' : ' betalingen'))
-    + rij('Google Play, inclusief btw', k.googleBruto, k.googleN + (k.googleN === 1 ? ' aankoop' : ' aankopen') + (r.google_geschat_cent ? ', geschat op de Nederlandse prijs (bedrag staat nog niet in de database)' : ''))
+    + rij('Google Play, inclusief btw', k.googleBruto, k.googleN + (k.googleN === 1 ? ' aankoop' : ' aankopen') + (r.google_geschat_cent ? ', geschat op de Nederlandse prijs van dat moment (bedrag staat nog niet in de database)' : ''))
     + rij('App Store, inclusief btw', k.appleBruto, k.appleN + (k.appleN === 1 ? ' aankoop' : ' aankopen'))
     + (k.terugN ? rij('Terugbetaald', -k.terug, k.terugN + (k.terugN === 1 ? ' terugbetaling' : ' terugbetalingen')) : '')
     + vet('Omzet inclusief btw', k.bruto) + rij('Btw', -k.btw, 'schatting, ' + k.i.btw_pct + '% over alle omzet') + vet('Omzet na btw', k.netto)
