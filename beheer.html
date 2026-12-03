@@ -275,12 +275,13 @@ footer{text-align:center;font-size:12px;color:var(--inkt-zacht);padding:26px}
       <div class="kaart tabelwrap"><h3>Regio&#39;s en steden</h3><div id="bzSteden"></div></div>
     </div>
     <div class="kaart tabelwrap"><h3 id="bzResKop">Resultaat</h3><div id="bzResultaat"></div>
+      <label class="zacht" style="display:block;margin-top:10px"><input type="checkbox" id="bzEigen"> Ook mijn eigen betalingen en testaankopen meetellen</label><div class="zacht" id="bzEigenNoot" style="margin-top:4px"></div>
       <div class="rij" style="margin-top:10px"><button class="knop klein licht" id="bzVastKnop">Vaste kosten aanpassen</button><span class="zacht">Vaste bedragen staan er één keer in en pas je aan als een abonnement wijzigt. AI-kosten worden in dollars gemeten en omgerekend naar euro.</span></div>
       <div id="bzVast" hidden style="margin-top:12px"></div>
     </div>
   </section>
 </main>
-<footer>Toe Reading · Beheer 2.0 · v1.10 (29 nov 2026, leerfoto's) · alleen voor beheer, alle data via beveiligde admin-functies</footer>
+<footer>Toe Reading · Beheer 2.0 · v1.11 (3 dec 2026, resultaat zonder eigen betalingen, App Store) · alleen voor beheer, alle data via beveiligde admin-functies</footer>
 
 <script>
 const SB_URL = 'https://kfdtppnwhljivbcutxcm.supabase.co';
@@ -616,7 +617,8 @@ async function laadGeo(){
 }
 
 /* ---- v1.7 (17 nov 2026): bezoekers en resultaat (admin_bezoekers; eigen teller via worker v3.8.8, route /tel) ---- */
-let bzDagen = 30, bzData = null;
+let bzDagen = 30, bzData = null, bzEigen = false;
+document.addEventListener('change', ev => { if(ev.target && ev.target.id === 'bzEigen'){ bzEigen = ev.target.checked; laadBezoek(); } });
 const bzGetal = n => Number(n || 0).toLocaleString('nl-NL');
 const bzPct = (a, b) => b > 0 && a <= b ? (100 * a / b).toFixed(1).replace('.', ',') + '%' : '·';
 const bzDeel = (a, b, van, anders) => b > 0 && a <= b ? bzPct(a, b) + ' van de ' + van : (a > 0 ? anders : '· van de ' + van);
@@ -634,20 +636,26 @@ function bzStaven(a, b, labels, titels){
 }
 /* rekent het Resultaat-blok uit de ruwe bedragen; alle percentages komen uit de instelling 'resultaat' */
 function bzReken(r){
-  const i = Object.assign({ btw_pct: 21, belasting_pct: 50, usd_eur: 0.91, stripe_vast_cent: 29, stripe_pct: 0, google_pct: 15 }, r.inst || {});
+  const i = Object.assign({ btw_pct: 21, belasting_pct: 50, usd_eur: 0.91, stripe_vast_cent: 29, stripe_pct: 0, google_pct: 15, apple_pct: 26 }, r.inst || {});
   const api = r.api || {};
-  const googleBruto = (r.google_cent || 0) + (r.google_geschat_cent || 0);
-  const bruto = (r.web_cent || 0) + googleBruto - (r.terug_cent || 0);
+  const e = bzEigen ? (r.eigen || {}) : {};
+  const web = (r.web_cent || 0) + (e.web_cent || 0), webN = (r.web_n || 0) + (e.web_n || 0);
+  const googleBruto = (r.google_cent || 0) + (r.google_geschat_cent || 0) + (e.google_cent || 0), googleN = (r.google_n || 0) + (e.google_n || 0);
+  const appleBruto = (r.apple_cent || 0) + (e.apple_cent || 0), appleN = (r.apple_n || 0) + (e.apple_n || 0);
+  const terug = (r.terug_cent || 0) + (e.terug_cent || 0), terugN = (r.terug_n || 0) + (e.terug_n || 0);
+  const bruto = web + googleBruto + appleBruto - terug;
   const btw = Math.round(bruto * i.btw_pct / (100 + i.btw_pct));
   const netto = bruto - btw;
   const apiK = Math.round((api.klant || 0) * i.usd_eur * 100), apiE = Math.round(((api.eigen || 0) + (api.onderzoek || 0)) * i.usd_eur * 100);
-  const stripe = Math.round((r.web_n || 0) * i.stripe_vast_cent + (r.web_cent || 0) * i.stripe_pct / 100);
-  const google = Math.round(googleBruto * i.google_pct / 100);
+  const stripe = Math.round(webN * i.stripe_vast_cent + web * i.stripe_pct / 100);
+  const zonderBtw = c => c * 100 / (100 + i.btw_pct);
+  const google = Math.round(zonderBtw(googleBruto) * i.google_pct / 100);
+  const apple = Math.round(zonderBtw(appleBruto) * i.apple_pct / 100);
   const vast = (r.vaste || []).map(v => ({ naam: v.naam, per: v.per, cent: Math.round(v.valuta === 'USD' ? (v.deel_cent || 0) * i.usd_eur : (v.deel_cent || 0)) }));
-  const kosten = apiK + apiE + stripe + google + vast.reduce((a, b) => a + b.cent, 0);
+  const kosten = apiK + apiE + stripe + google + apple + vast.reduce((a, b) => a + b.cent, 0);
   const voor = netto - kosten;
   const bel = voor > 0 ? Math.round(voor * i.belasting_pct / 100) : 0;
-  return { i, googleBruto, bruto, btw, netto, apiK, apiE, stripe, google, vast, kosten, voor, bel, over: voor - bel };
+  return { i, web, webN, googleN, appleBruto, appleN, apple, terug, terugN, googleBruto, bruto, btw, netto, apiK, apiE, stripe, google, vast, kosten, voor, bel, over: voor - bel };
 }
 function bzPeriodeNaam(){ return bzDagen === 1 ? 'vandaag' : bzDagen === 7 ? 'laatste 7 dagen' : bzDagen === 30 ? 'laatste 30 dagen' : 'dit jaar'; }
 async function laadBezoek(){
@@ -697,21 +705,28 @@ function bzToonResultaat(r, k, per){
   const vet = (naam, cent) => '<tr><td><b>' + esc(naam) + '</b></td><td style="text-align:right;white-space:nowrap"><b>' + euro(cent) + '</b></td><td></td></tr>';
   const api = r.api || {};
   let h = '<table><tbody>' + kop('Omzet')
-    + rij('Web (iDEAL, kaart en wallet), inclusief btw', r.web_cent, r.web_n + (r.web_n === 1 ? ' betaling' : ' betalingen'))
-    + rij('Google Play, inclusief btw', k.googleBruto, r.google_n + (r.google_n === 1 ? ' aankoop' : ' aankopen') + (r.google_geschat_cent ? ', geschat op de Nederlandse prijs (bedrag staat nog niet in de database)' : ''))
-    + (r.terug_n ? rij('Terugbetaald', -r.terug_cent, r.terug_n + (r.terug_n === 1 ? ' terugbetaling' : ' terugbetalingen')) : '')
+    + rij('Web (iDEAL, kaart en wallet), inclusief btw', k.web, k.webN + (k.webN === 1 ? ' betaling' : ' betalingen'))
+    + rij('Google Play, inclusief btw', k.googleBruto, k.googleN + (k.googleN === 1 ? ' aankoop' : ' aankopen') + (r.google_geschat_cent ? ', geschat op de Nederlandse prijs (bedrag staat nog niet in de database)' : ''))
+    + rij('App Store, inclusief btw', k.appleBruto, k.appleN + (k.appleN === 1 ? ' aankoop' : ' aankopen'))
+    + (k.terugN ? rij('Terugbetaald', -k.terug, k.terugN + (k.terugN === 1 ? ' terugbetaling' : ' terugbetalingen')) : '')
     + vet('Omzet inclusief btw', k.bruto) + rij('Btw', -k.btw, 'schatting, ' + k.i.btw_pct + '% over alle omzet') + vet('Omzet na btw', k.netto)
     + kop('Kosten')
     + rij('AI-kosten klanten (lezingen, vragen, duo)', k.apiK, 'gemeten per modelcall, ' + usd(api.klant) + ' tegen ' + String(k.i.usd_eur).replace('.', ','))
     + rij('AI-kosten eigen gebruik en onderzoek', k.apiE, 'gemeten per modelcall, ' + usd(Number(api.eigen || 0) + Number(api.onderzoek || 0)))
     + rij('Betaalkosten Stripe', k.stripe, 'schatting: ' + euro(k.i.stripe_vast_cent) + ' per betaling' + (k.i.stripe_pct ? ' plus ' + k.i.stripe_pct + '%' : ''))
-    + rij('Servicekosten Google Play', k.google, 'schatting: ' + k.i.google_pct + '%')
+    + rij('Servicekosten Google Play', k.google, 'schatting: ' + k.i.google_pct + '% over de omzet zonder btw')
+    + rij('Servicekosten App Store', k.apple, 'schatting: ' + k.i.apple_pct + '% over de omzet zonder btw')
     + k.vast.map(v => rij(v.naam, v.cent, v.per === 'eenmalig' ? 'eenmalig' : 'vast bedrag per ' + v.per + ', naar rato van de periode')).join('')
     + (k.vast.length ? '' : '<tr><td colspan="3" class="zacht">Nog geen vaste kosten ingevuld.</td></tr>')
     + vet('Kosten totaal', k.kosten) + vet('Resultaat voor belasting', k.voor)
     + rij('Reservering belasting (' + k.i.belasting_pct + '%)', k.bel, k.voor > 0 ? '' : 'geen reservering bij een negatief resultaat')
     + '<tr><td style="font-family:Fraunces,serif;font-size:19px;font-weight:900">Wat je overhoudt</td><td style="text-align:right;white-space:nowrap;font-family:Fraunces,serif;font-size:22px;font-weight:900;color:var(--' + (k.over >= 0 ? 'goed' : 'fout') + ')">' + euro(k.over) + '</td><td></td></tr></tbody></table>';
   document.getElementById('bzResultaat').innerHTML = h;
+  const eg = r.eigen, vink = document.getElementById('bzEigen'), noot = document.getElementById('bzEigenNoot');
+  if(vink) vink.checked = bzEigen;
+  if(noot) noot.textContent = !eg ? 'De database kent de splitsing nog niet (resultaat_v2.sql is nog niet uitgevoerd); eigen betalingen tellen daarom nog mee.'
+    : !eg.regels ? 'In deze periode staan er geen eigen betalingen of testaankopen.'
+    : (bzEigen ? 'Meegeteld: ' : 'Buiten beeld: ') + eg.regels + (eg.regels === 1 ? ' eigen regel' : ' eigen regels') + ' (accounts met het vinkje intern of beheerder): ' + euro((eg.web_cent || 0) + (eg.google_cent || 0) + (eg.apple_cent || 0)) + ' betaald, ' + euro(eg.terug_cent || 0) + ' terugbetaald, ' + (eg.nul_n || 0) + ' van 0 euro.';
   bzToonVast(r, k);
 }
 function bzToonVast(r, k){
@@ -723,7 +738,7 @@ function bzToonVast(r, k){
     + '<td><input data-k="vanaf" type="date" value="' + esc(v ? v.vanaf : '') + '"></td><td><input data-k="tot" type="date" value="' + esc(v && v.tot ? v.tot : '') + '"></td>'
     + '<td><input data-k="notitie" value="' + esc(v && v.notitie ? v.notitie : '') + '" style="width:110px"></td>'
     + '<td style="white-space:nowrap"><button class="knop klein" data-bewaar>' + (v ? 'Bewaar' : 'Voeg toe') + '</button>' + (v ? ' <button class="knop klein licht" data-wis>Wis</button>' : '') + '</td></tr>';
-  const INST = [['btw_pct', 'Btw %'], ['belasting_pct', 'Belasting %'], ['usd_eur', 'Dollar naar euro'], ['stripe_vast_cent', 'Stripe per betaling (cent)'], ['stripe_pct', 'Stripe %'], ['google_pct', 'Google Play %']];
+  const INST = [['btw_pct', 'Btw %'], ['belasting_pct', 'Belasting %'], ['usd_eur', 'Dollar naar euro'], ['stripe_vast_cent', 'Stripe per betaling (cent)'], ['stripe_pct', 'Stripe %'], ['google_pct', 'Google Play %'], ['apple_pct', 'App Store %']];
   el.innerHTML = '<div class="tabelwrap"><table><thead><tr><th>Kostenpost</th><th>Bedrag</th><th>Valuta</th><th>Per</th><th>Vanaf</th><th>Tot (leeg is doorlopend)</th><th>Notitie</th><th></th></tr></thead><tbody>'
     + (r.vaste || []).map(regel).join('') + regel(null) + '</tbody></table></div>'
     + '<div class="rij" style="margin-top:12px">' + INST.map(([s, n]) => '<label class="zacht">' + n + ' <input data-inst="' + s + '" type="number" step="0.01" min="0" value="' + k.i[s] + '" style="width:80px"></label>').join('') + '<button class="knop klein" id="bzInstBewaar">Bewaar aannames</button></div><div id="bzVastMelding"></div>';
