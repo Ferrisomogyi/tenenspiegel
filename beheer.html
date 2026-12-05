@@ -280,22 +280,35 @@ footer{text-align:center;font-size:12px;color:var(--inkt-zacht);padding:26px}
       <div class="rij" style="margin-top:10px"><button class="knop klein licht" id="bzVastKnop">Vaste kosten aanpassen</button><span class="zacht">Vaste bedragen staan er één keer in en pas je aan als een abonnement wijzigt. AI-kosten worden in dollars gemeten en omgerekend naar euro.</span></div>
       <div id="bzVast" hidden style="margin-top:12px"></div>
     </div>
+  </section>
   <section id="tab-hulp" hidden>
     <div class="kop-rij"><h2>Hulpbot-vragen</h2><span class="zacht" id="hpTijd"></span><button class="knop klein licht" id="hpVernieuw">Vernieuwen</button></div>
-    <div class="rij" style="margin-bottom:14px"><span class="zacht">Periode</span><span id="hpPeriodes" class="rij"></span><span class="zacht" style="margin-left:auto">Wat bezoekers aan "Vraag het ons" vragen. Zonder naam, account of e-mailadres.</span></div>
+    <div class="rij" style="margin-bottom:10px"><span class="zacht">Periode</span><span id="hpPeriodes" class="rij"></span>
+      <label class="zacht" style="margin-left:auto"><input type="checkbox" id="hpZonderTest" checked> Zonder onze eigen toetsvragen</label><span class="zacht" id="hpToetsNoot"></span></div>
+    <div class="rij" style="margin-bottom:14px;flex-wrap:wrap;gap:8px">
+      <select id="hpFBron" style="max-width:220px"></select>
+      <select id="hpFTaal" style="max-width:200px"></select>
+      <select id="hpFLand" style="max-width:200px"></select>
+      <select id="hpFAntw" style="max-width:220px"><option value="">Antwoord: alles</option><option value="ja">De bot wist het</option><option value="nee">De bot wist het niet</option></select>
+      <input id="hpZoek" placeholder="Zoek in de vragen" style="max-width:220px">
+      <button class="knop klein licht" id="hpWis">Filters wissen</button>
+    </div>
     <div id="hpMelding"></div>
     <div id="hpTegels" class="rooster k4" style="margin-bottom:14px"></div>
     <div class="rooster k2" style="margin-bottom:14px;align-items:start">
       <div class="kaart"><h3>Waar gaan de vragen over</h3><div id="hpBron"></div></div>
-      <div class="kaart"><h3>In welke taal</h3><div id="hpTaal"></div></div>
+      <div style="display:grid;gap:14px">
+        <div class="kaart"><h3>In welke taal</h3><div id="hpTaal"></div></div>
+        <div class="kaart"><h3>Uit welk land</h3><div id="hpLand"></div></div>
+      </div>
     </div>
-    <div class="kaart tabelwrap" style="margin-bottom:14px"><h3>Meest gestelde vragen zonder antwoord</h3><div class="zacht" style="margin-bottom:8px">Zelfde vraag is samengeteld. Hier zie je wat er in de kennis van de bot ontbreekt.</div><div id="hpTop"></div></div>
-    <div class="kaart tabelwrap"><h3>Alle bewaarde vragen, nieuwste eerst</h3>
-      <div class="rij" style="margin-bottom:8px"><input id="hpZoek" placeholder="Zoek in de vragen" style="max-width:260px"><span class="zacht" id="hpNoot"></span></div>
+    <div class="kaart tabelwrap" style="margin-bottom:14px"><h3>Meest gestelde vragen</h3><div class="zacht" style="margin-bottom:8px">Zelfde vraag is samengeteld, binnen de filters hierboven. Kies een onderwerp om de meest gestelde vragen per onderwerp te zien.</div><div id="hpTop"></div></div>
+    <div class="kaart tabelwrap"><h3>Alle vragen, nieuwste eerst</h3>
+      <div class="zacht" id="hpNoot" style="margin-bottom:8px"></div>
       <div id="hpLijst"></div></div>
   </section>
 </main>
-<footer>Toe Reading · Beheer 2.0 · v1.13 (5 dec 2026, tabblad Hulpbot-vragen) · alleen voor beheer, alle data via beveiligde admin-functies</footer>
+<footer>Toe Reading · Beheer 2.0 · v1.14 (5 dec 2026, Hulpbot-vragen: alle vragen met filters) · alleen voor beheer, alle data via beveiligde admin-functies</footer>
 
 <script>
 const SB_URL = 'https://kfdtppnwhljivbcutxcm.supabase.co';
@@ -769,47 +782,79 @@ function bzToonVast(r, k){
   el.hidden = el.dataset.open !== '1';
 }
 document.getElementById('bzVernieuw').addEventListener('click', laadBezoek);
-/* ---- v1.13: Hulpbot-vragen (RPC admin_hulp) ---- */
-let hpDagen = 30, hpData = null;
+/* ---- v1.14: Hulpbot-vragen (RPC admin_hulp met alle vragen; filters in de browser) ---- */
+let hpDagen = 30, hpData = null, hpKlaar = false;
 const HP_BRON = { pricing:'Prijzen', refund:'Terugbetaling', faq:'Veelgestelde vragen', app:'Werking van de app', handleiding:'Handleiding', vademecum:'Tenen lezen (inhoud)', privacy:'Privacy', terms:'Voorwaarden', support:'Contact', weigering:'Buiten het onderwerp (geweigerd)', nood:'Nood', onbekend:'Onbekend', afgekapt:'Afgekapt antwoord' };
+const hpBronNaam = k => HP_BRON[k] || k || 'Onbekend';
+const hpEl = id => document.getElementById(id);
+function hpTel(rijen, veld){ const o = {}; for(const v of rijen){ const k = v[veld] || (veld === 'bron' ? 'onbekend' : '?'); o[k] = (o[k] || 0) + 1; } return o; }
 function hpBalken(obj, naamFn){
   const lijst = Object.entries(obj || {}).map(([k, n]) => ({ k, n })).sort((a, b) => b.n - a.n);
-  if(!lijst.length) return '<div class="zacht">Nog geen vragen in deze periode.</div>';
+  if(!lijst.length) return '<div class="zacht">Geen vragen binnen deze keuze.</div>';
   const max = Math.max(1, ...lijst.map(x => x.n)), som = lijst.reduce((t, x) => t + x.n, 0);
   return lijst.map(x => '<div class="landrij" style="grid-template-columns:210px 1fr 90px"><span>' + esc(naamFn(x.k)) + '</span><div class="balk"><i style="width:' + Math.round(100 * x.n / max) + '%"></i></div><span style="text-align:right">' + x.n + ' (' + Math.round(100 * x.n / som) + '%)</span></div>').join('');
 }
-function hpToonLijst(){
+function hpVulKeuze(id, kop, obj, naamFn){
+  const el = hpEl(id), was = el.value;
+  const lijst = Object.entries(obj || {}).sort((a, b) => b[1] - a[1]);
+  el.innerHTML = '<option value="">' + esc(kop) + '</option>' + lijst.map(([k, n]) => '<option value="' + esc(k) + '">' + esc(naamFn(k)) + ' (' + n + ')</option>').join('');
+  el.value = lijst.some(([k]) => k === was) ? was : '';
+}
+function hpGefilterd(){
+  const fb = hpEl('hpFBron').value, ft = hpEl('hpFTaal').value, fl = hpEl('hpFLand').value, fa = hpEl('hpFAntw').value;
+  const zoek = (hpEl('hpZoek').value || '').trim().toLowerCase();
+  return ((hpData && hpData.vragen) || []).filter(v => (!fb || (v.bron || 'onbekend') === fb) && (!ft || (v.taal || '?') === ft) && (!fl || (v.land || '?') === fl)
+    && (!fa || (fa === 'ja') === (v.beantwoord === true)) && (!zoek || String(v.vraag || '').toLowerCase().includes(zoek)));
+}
+function hpToon(){
   if(!hpData) return;
-  const zoek = (document.getElementById('hpZoek').value || '').trim().toLowerCase();
-  const alle = hpData.open_vragen || [], rijen = alle.filter(v => !zoek || String(v.vraag || '').toLowerCase().includes(zoek));
-  document.getElementById('hpNoot').textContent = rijen.length + ' van ' + alle.length + ' (hooguit de laatste 100, vraagtekst blijft 90 dagen bewaard)';
-  document.getElementById('hpLijst').innerHTML = rijen.length ? '<table><thead><tr><th>Wanneer</th><th>Taal</th><th>Land</th><th>Vraag</th></tr></thead><tbody>'
-    + rijen.map(v => '<tr><td style="white-space:nowrap">' + esc(dt(v.tijd)) + '</td><td>' + esc(taal(v.taal)) + '</td><td>' + esc(land(v.land)) + '</td><td>' + esc(v.vraag) + '</td></tr>').join('') + '</tbody></table>' : '<div class="zacht">Geen vragen gevonden.</div>';
+  const alle = hpData.vragen || [], rijen = hpGefilterd();
+  const tot = rijen.length, onb = rijen.filter(v => v.beantwoord !== true).length, nood = rijen.filter(v => v.bron === 'nood').length, weig = rijen.filter(v => v.bron === 'weigering').length;
+  const tegel = (lbl, get, sub) => '<div class="kaart tegel"><div class="lbl">' + esc(lbl) + '</div><div class="get">' + get + '</div><div class="sub">' + esc(sub) + '</div></div>';
+  hpEl('hpTegels').innerHTML = tegel('Vragen gesteld', tot, tot === alle.length ? 'in de gekozen periode' : 'binnen de filters, van ' + alle.length)
+    + tegel('De bot wist het', tot ? Math.round(100 * (tot - onb) / tot) + '%' : '·', (tot - onb) + ' van ' + tot)
+    + tegel('De bot wist het niet', onb, 'geen antwoord in de kennis, of geweigerd')
+    + tegel('Nood en geweigerd', nood + ' / ' + weig, 'noodberichten / buiten het onderwerp');
+  hpEl('hpBron').innerHTML = hpBalken(hpTel(rijen, 'bron'), hpBronNaam);
+  hpEl('hpTaal').innerHTML = hpBalken(hpTel(rijen, 'taal'), k => taal(k));
+  hpEl('hpLand').innerHTML = hpBalken(hpTel(rijen, 'land'), k => land(k));
+  const groep = new Map();
+  for(const v of rijen){ const sleutel = String(v.vraag || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); if(!sleutel) continue;
+    const g = groep.get(sleutel) || { vraag: v.vraag, n: 0, ja: 0, laatst: v.tijd, talen: new Set(), bron: {} };
+    g.n++; if(v.beantwoord === true) g.ja++; g.talen.add(v.taal); g.bron[v.bron || 'onbekend'] = (g.bron[v.bron || 'onbekend'] || 0) + 1; if(v.tijd > g.laatst) g.laatst = v.tijd; groep.set(sleutel, g); }
+  const top = [...groep.values()].sort((a, b) => b.n - a.n || (a.laatst < b.laatst ? 1 : -1)).slice(0, 25);
+  hpEl('hpTop').innerHTML = top.length ? '<table><thead><tr><th>Aantal</th><th>Vraag</th><th>Onderwerp</th><th>Wist de bot het</th><th>Taal</th><th>Laatst gesteld</th></tr></thead><tbody>'
+    + top.map(g => '<tr><td><strong>' + g.n + 'x</strong></td><td>' + esc(g.vraag) + '</td><td>' + esc(hpBronNaam(Object.entries(g.bron).sort((a, b) => b[1] - a[1])[0][0])) + '</td><td>' + (g.ja === g.n ? 'Ja' : g.ja === 0 ? 'Nee' : g.ja + ' van ' + g.n) + '</td><td>' + esc([...g.talen].map(t => taal(t)).join(', ')) + '</td><td style="white-space:nowrap">' + esc(dt(g.laatst)) + '</td></tr>').join('') + '</tbody></table>'
+    : '<div class="zacht">Geen vragen met bewaarde tekst binnen deze keuze.</div>';
+  const MAXL = 500, lijst = rijen.slice(0, MAXL), zonderTekst = rijen.filter(v => !v.vraag).length;
+  hpEl('hpNoot').textContent = rijen.length + ' van ' + alle.length + ' vragen' + (rijen.length > MAXL ? ', de nieuwste ' + MAXL + ' getoond' : '') + (zonderTekst ? '. Bij ' + zonderTekst + ' is geen tekst bewaard (noodbericht, of gesteld voor 5 december 2026)' : '')
+    + '. Vraagtekst blijft 90 dagen bewaard.' + ((hpData.totaal || 0) > alle.length ? ' Let op: de periode telt ' + hpData.totaal + ' vragen, alleen de nieuwste ' + alle.length + ' zijn geladen.' : '');
+  hpEl('hpLijst').innerHTML = lijst.length ? '<table><thead><tr><th>Wanneer</th><th>Taal</th><th>Land</th><th>Onderwerp</th><th>Wist de bot het</th><th>Vraag</th></tr></thead><tbody>'
+    + lijst.map(v => '<tr><td style="white-space:nowrap">' + esc(dt(v.tijd)) + '</td><td>' + esc(taal(v.taal)) + '</td><td>' + esc(land(v.land)) + '</td><td>' + esc(hpBronNaam(v.bron)) + '</td><td>' + (v.beantwoord === true ? 'Ja' : '<strong>Nee</strong>') + '</td><td>' + (v.vraag ? esc(v.vraag) : '<span class="zacht">(geen tekst bewaard)</span>') + (v.test ? ' <span class="zacht">[toets]</span>' : '') + '</td></tr>').join('') + '</tbody></table>'
+    : '<div class="zacht">Geen vragen gevonden.</div>';
+}
+function hpKoppel(){
+  if(hpKlaar) return; hpKlaar = true;
+  for(const id of ['hpFBron', 'hpFTaal', 'hpFLand', 'hpFAntw']) hpEl(id).addEventListener('change', hpToon);
+  hpEl('hpZoek').addEventListener('input', hpToon);
+  hpEl('hpZonderTest').addEventListener('change', laadHulp);
+  hpEl('hpWis').addEventListener('click', () => { for(const id of ['hpFBron', 'hpFTaal', 'hpFLand', 'hpFAntw', 'hpZoek']) hpEl(id).value = ''; hpToon(); });
+  hpEl('hpVernieuw').addEventListener('click', laadHulp);
 }
 async function laadHulp(){
-  document.getElementById('hpPeriodes').innerHTML = [[1, 'Vandaag'], [7, '7 dagen'], [30, '30 dagen'], [90, '90 dagen'], [365, 'Jaar']].map(([d, n]) => '<button class="knop klein' + (hpDagen === d ? '' : ' licht') + '" data-d="' + d + '">' + n + '</button>').join('');
-  document.getElementById('hpPeriodes').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { hpDagen = +b.dataset.d; laadHulp(); }));
-  const mel = document.getElementById('hpMelding');
-  let d; try{ d = await rpc('admin_hulp', { p_dagen: hpDagen }); }catch(e){ melding(mel, e.message, 'fout'); return; }
-  melding(mel, ''); hpData = d;
-  document.getElementById('hpTijd').textContent = 'Bijgewerkt ' + dt(new Date().toISOString());
-  const tot = d.totaal || 0, onb = d.onbeantwoord || 0, nood = (d.per_bron || {}).nood || 0, weig = (d.per_bron || {}).weigering || 0;
-  const tegel = (lbl, get, sub) => '<div class="kaart tegel"><div class="lbl">' + esc(lbl) + '</div><div class="get">' + get + '</div><div class="sub">' + esc(sub) + '</div></div>';
-  document.getElementById('hpTegels').innerHTML = tegel('Vragen gesteld', tot, 'in de gekozen periode')
-    + tegel('Beantwoord', tot ? Math.round(100 * (tot - onb) / tot) + '%' : '·', (tot - onb) + ' van ' + tot)
-    + tegel('Zonder antwoord', onb, 'de bot wist het niet of weigerde')
-    + tegel('Nood en geweigerd', nood + ' / ' + weig, 'noodberichten / buiten het onderwerp');
-  document.getElementById('hpBron').innerHTML = hpBalken(d.per_bron, k => HP_BRON[k] || k);
-  document.getElementById('hpTaal').innerHTML = hpBalken(d.per_taal, k => taal(k));
-  const groep = new Map();
-  for(const v of d.open_vragen || []){ const sleutel = String(v.vraag || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); if(!sleutel) continue;
-    const g = groep.get(sleutel) || { vraag: v.vraag, n: 0, laatst: v.tijd, talen: new Set() }; g.n++; g.talen.add(v.taal); if(v.tijd > g.laatst) g.laatst = v.tijd; groep.set(sleutel, g); }
-  const top = [...groep.values()].sort((a, b) => b.n - a.n || (a.laatst < b.laatst ? 1 : -1)).slice(0, 25);
-  document.getElementById('hpTop').innerHTML = top.length ? '<table><thead><tr><th>Aantal</th><th>Vraag</th><th>Taal</th><th>Laatst gesteld</th></tr></thead><tbody>'
-    + top.map(g => '<tr><td><strong>' + g.n + 'x</strong></td><td>' + esc(g.vraag) + '</td><td>' + esc([...g.talen].map(t => taal(t)).join(', ')) + '</td><td style="white-space:nowrap">' + esc(dt(g.laatst)) + '</td></tr>').join('') + '</tbody></table>' : '<div class="zacht">Geen onbeantwoorde vragen bewaard.</div>';
-  hpToonLijst();
+  hpKoppel();
+  hpEl('hpPeriodes').innerHTML = [[1, 'Vandaag'], [7, '7 dagen'], [30, '30 dagen'], [90, '90 dagen'], [365, 'Jaar']].map(([d, n]) => '<button class="knop klein' + (hpDagen === d ? '' : ' licht') + '" data-d="' + d + '">' + n + '</button>').join('');
+  hpEl('hpPeriodes').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { hpDagen = +b.dataset.d; laadHulp(); }));
+  const mel = hpEl('hpMelding');
+  let d; try{ d = await rpc('admin_hulp', { p_dagen: hpDagen, p_zonder_test: hpEl('hpZonderTest').checked }); }catch(e){ melding(mel, e.message, 'fout'); return; }
+  melding(mel, ''); hpData = d || {}; if(!Array.isArray(hpData.vragen)) hpData.vragen = [];
+  hpEl('hpTijd').textContent = 'Bijgewerkt ' + dt(new Date().toISOString());
+  hpEl('hpToetsNoot').textContent = (hpData.toets || 0) + ' toetsvragen in deze periode';
+  hpVulKeuze('hpFBron', 'Onderwerp: alles', hpTel(hpData.vragen, 'bron'), hpBronNaam);
+  hpVulKeuze('hpFTaal', 'Taal: alles', hpTel(hpData.vragen, 'taal'), k => taal(k));
+  hpVulKeuze('hpFLand', 'Land: alles', hpTel(hpData.vragen, 'land'), k => land(k));
+  hpToon();
 }
-document.getElementById('hpVernieuw').addEventListener('click', laadHulp);
 document.getElementById('hpZoek').addEventListener('input', hpToonLijst);
 
 document.getElementById('bzVastKnop').addEventListener('click', () => { const el = document.getElementById('bzVast'); el.dataset.open = el.hidden ? '1' : '0'; el.hidden = !el.hidden; });
