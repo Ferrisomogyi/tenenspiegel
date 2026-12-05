@@ -308,7 +308,7 @@ footer{text-align:center;font-size:12px;color:var(--inkt-zacht);padding:26px}
       <div id="hpLijst"></div></div>
   </section>
 </main>
-<footer>Toe Reading · Beheer 2.0 · v1.14 (5 dec 2026, Hulpbot-vragen: alle vragen met filters) · alleen voor beheer, alle data via beveiligde admin-functies</footer>
+<footer>Toe Reading · Beheer 2.0 · v1.14.1 (5 dec 2026, Hulpbot-vragen: alle vragen met filters) · alleen voor beheer, alle data via beveiligde admin-functies</footer>
 
 <script>
 const SB_URL = 'https://kfdtppnwhljivbcutxcm.supabase.co';
@@ -855,7 +855,6 @@ async function laadHulp(){
   hpVulKeuze('hpFLand', 'Land: alles', hpTel(hpData.vragen, 'land'), k => land(k));
   hpToon();
 }
-document.getElementById('hpZoek').addEventListener('input', hpToonLijst);
 
 document.getElementById('bzVastKnop').addEventListener('click', () => { const el = document.getElementById('bzVast'); el.dataset.open = el.hidden ? '1' : '0'; el.hidden = !el.hidden; });
 
