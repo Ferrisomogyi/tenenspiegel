@@ -129,6 +129,7 @@ footer{text-align:center;font-size:12px;color:var(--inkt-zacht);padding:26px}
     <div class="kop-rij"><h2>Dashboard</h2><span class="zacht" id="dashTijd"></span><button class="knop klein licht" id="dashVernieuw">Vernieuwen</button></div>
     <div id="dashPeriodes" class="rooster k4" style="margin-bottom:14px"></div>
     <div id="dashLeer" style="margin-bottom:14px" hidden></div>
+    <div class="kaart tabelwrap" style="margin-bottom:14px"><h3>Zonder account: eerste fotoanalyse</h3><div id="dashAnon"><div class="zacht">Laden…</div></div></div>
     <div class="rooster k2" style="margin-bottom:14px">
       <div class="kaart"><h3>Laatste 30 dagen: analyses per dag</h3><svg class="spark" id="sparkAnalyses"></svg><div class="zacht" id="sparkAnalysesNoot"></div></div>
       <div class="kaart"><h3>Laatste 30 dagen: netto omzet per dag</h3><svg class="spark" id="sparkOmzet"></svg><div class="zacht" id="sparkOmzetNoot"></div></div>
@@ -309,7 +310,7 @@ footer{text-align:center;font-size:12px;color:var(--inkt-zacht);padding:26px}
       <div id="hpLijst"></div></div>
   </section>
 </main>
-<footer>Toe Reading · Beheer 2.0 · v1.15 (5 dec 2026, wereldkaart en alle landen bij Bezoekers) · alleen voor beheer, alle data via beveiligde admin-functies</footer>
+<footer>Toe Reading · Beheer 2.0 · v1.16 (9 dec 2026, eerste fotoanalyse zonder account: stand, schakelaar, daglimiet) · alleen voor beheer, alle data via beveiligde admin-functies</footer>
 
 <script>
 const SB_URL = 'https://kfdtppnwhljivbcutxcm.supabase.co';
@@ -402,12 +403,50 @@ function laad(tab){
 
 /* ---- dashboard ---- */
 let dashData = null;
+/* ---- v1.16 (9 dec 2026): eerste fotoanalyse zonder account. Stand, schakelaar en daglimiet (admin_anon, admin_anon_zet).
+   De schakelaar werkt zonder deploy: de worker leest hem hooguit een minuut later. ---- */
+function anonHtml(d){
+  const v = d.vandaag || {}, w = d.week || {}, lim = Number(d.dag_limiet) || 0;
+  const pct = (a, b) => b > 0 ? Math.round(100 * a / b) + '%' : '·';
+  const rij = (naam, x, usd) => '<tr><td><b>' + naam + '</b></td><td>' + (x.geslaagd || 0) + '</td><td>' + (x.afgekeurd || 0) + '</td><td>' + (x.geweigerd || 0) + '</td><td>' + (x.omgezet || 0) + ' <span class="zacht">(' + pct(x.omgezet || 0, x.geslaagd || 0) + ')</span></td><td>$ ' + Number(usd || 0).toFixed(2).replace('.', ',') + '</td></tr>';
+  const dagen = (d.per_dag || []).map(x => '<tr class="zacht"><td>' + esc(String(x.dag)) + '</td><td>' + (x.geslaagd || 0) + '</td><td>' + (x.afgekeurd || 0) + '</td><td>' + (x.geweigerd || 0) + '</td><td>' + (x.omgezet || 0) + '</td><td></td></tr>').join('');
+  return '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px">'
+    + '<span class="chip ' + (d.aan ? 'g' : 'r') + '" id="anonStand">' + (d.aan ? 'AAN' : 'UIT') + '</span>'
+    + '<button class="knop klein ' + (d.aan ? 'licht' : '') + '" id="anonSchakel">' + (d.aan ? 'Zet uit' : 'Zet aan') + '</button>'
+    + '<label class="zacht" for="anonLimiet">Daglimiet</label><input id="anonLimiet" type="number" min="0" max="500" step="1" value="' + lim + '" style="width:80px">'
+    + '<button class="knop klein licht" id="anonLimietBewaar">Bewaar</button>'
+    + '<span class="zacht">vandaag ' + (v.geslaagd || 0) + (v.bezig ? ' (+' + v.bezig + ' bezig)' : '') + ' van ' + lim + '</span></div>'
+    + '<div id="anonMelding"></div>'
+    + '<table><thead><tr><th></th><th>Geslaagd</th><th>Afgekeurd</th><th>Geweigerd</th><th>Account gemaakt</th><th>API-kosten</th></tr></thead><tbody>'
+    + rij('Vandaag', v, d.usd_vandaag) + rij('7 dagen', w, d.usd_week) + dagen + '</tbody></table>'
+    + '<div class="zacht" style="margin-top:8px">Een bezoeker zonder account krijgt één fotoanalyse per IP-adres; de lezing komt na het maken van een gratis account. Geweigerd: al gebruikt op dat IP, twee afgekeurde foto\'s, of de daglimiet bereikt. Account gemaakt: de bezoeker haalde daarna met een account zijn lezing op. Kosten staan in de kostentabel onder eigen, soort anon.</div>';
+}
+async function laadAnon(){
+  const el = document.getElementById('dashAnon'); if(!el) return;
+  let d; try{ d = await rpc('admin_anon', {}); }catch(e){ el.innerHTML = '<div class="melding fout">' + esc(e.message) + '</div>'; return; }
+  el.innerHTML = anonHtml(d);
+  const mel = t => { const m = document.getElementById('anonMelding'); if(m) m.innerHTML = t ? '<div class="melding fout">' + esc(t) + '</div>' : ''; };
+  document.getElementById('anonSchakel').addEventListener('click', async () => {
+    const naar = !d.aan;
+    if(!confirm(naar ? 'Eerste fotoanalyse zonder account AANZETTEN? Bezoekers kunnen dan zonder account één foto laten analyseren, tot de daglimiet van ' + (Number(d.dag_limiet) || 0) + ' per dag.' : 'Eerste fotoanalyse zonder account UITZETTEN? De app vraagt dan weer eerst om een account.')) return;
+    try{ await rpc('admin_anon_zet', { p_aan: naar, p_dag_limiet: null }); }catch(e){ mel(e.message); return; }
+    laadAnon();
+  });
+  document.getElementById('anonLimietBewaar').addEventListener('click', async () => {
+    const n = parseInt(document.getElementById('anonLimiet').value, 10);
+    if(!(n >= 0 && n <= 500)){ mel('Kies een daglimiet van 0 tot 500.'); return; }
+    try{ await rpc('admin_anon_zet', { p_aan: null, p_dag_limiet: n }); }catch(e){ mel(e.message); return; }
+    laadAnon();
+  });
+}
+
 async function laadDash(){
   const el = document.getElementById('dashPeriodes');
   el.innerHTML = '<div class="zacht">Laden…</div>';
   try{ dashData = await rpc('admin_dashboard', {}); }catch(e){ el.innerHTML = '<div class="melding fout">' + esc(e.message) + '</div>'; return; }
   const d = dashData;
   laadDashLeer();
+  laadAnon(); /* v1.16 */
   document.getElementById('dashTijd').textContent = 'bijgewerkt ' + dt(d.nu);
   el.innerHTML = (d.periodes || []).map(p => '<div class="kaart tegel' + (/jaar/.test(p.naam) ? ' jaar' : '') + '"><div class="lbl">' + esc(p.naam) + '</div><div class="get">' + euro(p.omzet_cent) + '</div><div class="sub">' + p.betalingen + ' betaling' + (p.betalingen === 1 ? '' : 'en') + (p.refunds ? ', ' + p.refunds + ' refund' + (p.refunds === 1 ? '' : 's') : '') + '</div><div class="sub" style="margin-top:8px"><b>' + p.accounts + '</b> nieuwe accounts · <b>' + p.actieve_klanten + '</b> actief</div><div class="sub"><b>' + p.analyses + '</b> analyses · <b>' + p.verhalen + '</b> verhalen · <b>' + p.vragen + '</b> vragen' + (p.duo ? ' · <b>' + p.duo + '</b> duo' : '') + '</div><div class="sub"><b>' + p.lezingen_bewaard + '</b> lezingen bewaard</div></div>').join('');
   const rij = (k, v) => '<td>' + k + '</td><td class="get2">' + euro(v.omzet_cent) + '</td><td>' + v.betalingen + (v.refunds ? ' <span class="zacht">(' + v.refunds + ' refund' + (v.refunds === 1 ? '' : 's') + ')</span>' : '') + '</td><td>' + v.accounts + '</td><td>' + v.analyses + '</td>' + (v.verhalen !== undefined ? '<td>' + v.verhalen + '</td><td>' + v.vragen + '</td>' : '');
