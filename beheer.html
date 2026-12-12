@@ -107,6 +107,7 @@ footer{text-align:center;font-size:12px;color:var(--inkt-zacht);padding:26px}
     <button data-tab="beveiliging">Beveiliging</button>
     <button data-tab="log">Logboek</button>
     <button data-tab="bezoek">Bezoekers &amp; resultaat</button>
+    <button data-tab="trechter">Trechter</button>
     <button data-tab="hulp">Hulpbot-vragen</button>
   </nav>
   <div class="wie" id="wie"></div>
@@ -283,6 +284,14 @@ footer{text-align:center;font-size:12px;color:var(--inkt-zacht);padding:26px}
       <div id="bzVast" hidden style="margin-top:12px"></div>
     </div>
   </section>
+  <section id="tab-trechter" hidden>
+    <div class="kop-rij"><h2>Trechter</h2><span class="zacht" id="trTijd"></span><button class="knop klein licht" id="trVernieuw">Vernieuwen</button></div>
+    <div class="rij" style="margin-bottom:14px;flex-wrap:wrap;gap:8px"><span class="zacht">Periode</span><span id="trPeriodes" class="rij"></span><select id="trBron" style="max-width:280px"></select><span class="zacht" style="margin-left:auto">Geen IP-adressen, geen cookies, niets per persoon. Elke stap telt hooguit één keer per geopende pagina.</span></div>
+    <div id="trMelding"></div>
+    <div class="kaart tabelwrap" style="margin-bottom:14px"><h3>Per bron, hele periode</h3><div id="trTotaal"></div></div>
+    <div class="kaart tabelwrap"><h3>Per dag</h3><div id="trDag"></div>
+      <div class="zacht" style="margin-top:8px">Onder elk getal staat hoeveel procent doorging vanaf de stap ervoor: app geladen van pagina gestart, foto van app geladen, controle van foto, analyse van foto, account van analyse. Controle mislukt kan samen met geslaagd voorkomen als de server het bewijs daarna toch afwijst. Een oude, al geïnstalleerde versie van de app stuurt nog geen Pagina gestart, daardoor kan App geladen soms hoger zijn. Analyses van ingelogde klanten tellen ook mee.</div></div>
+  </section>
   <section id="tab-hulp" hidden>
     <div class="kop-rij"><h2>Hulpbot-vragen</h2><span class="zacht" id="hpTijd"></span><button class="knop klein licht" id="hpVernieuw">Vernieuwen</button></div>
     <div class="rij" style="margin-bottom:10px"><span class="zacht">Periode</span><span id="hpPeriodes" class="rij"></span>
@@ -310,7 +319,7 @@ footer{text-align:center;font-size:12px;color:var(--inkt-zacht);padding:26px}
       <div id="hpLijst"></div></div>
   </section>
 </main>
-<footer>Toe Reading · Beheer 2.0 · v1.16 (9 dec 2026, eerste fotoanalyse zonder account: stand, schakelaar, daglimiet) · alleen voor beheer, alle data via beveiligde admin-functies</footer>
+<footer>Toe Reading · Beheer 2.0 · v1.17 (12 dec 2026, tabblad Trechter: per dag en bron hoeveel bezoeken elke stap haalden) · alleen voor beheer, alle data via beveiligde admin-functies</footer>
 
 <script>
 const SB_URL = 'https://kfdtppnwhljivbcutxcm.supabase.co';
@@ -357,7 +366,7 @@ async function rpc(naam, body){
 }
 
 /* ---- navigatie ---- */
-const tabs = ['dash','klanten','klant','geo','codes','partners','leer','beveiliging','log','bezoek','hulp'];
+const tabs = ['dash','klanten','klant','geo','codes','partners','leer','beveiliging','log','bezoek','trechter','hulp'];
 function toon(tab){
   for(const t of tabs) document.getElementById('tab-' + t).hidden = (t !== tab);
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('actief', b.dataset.tab === tab || (tab === 'klant' && b.dataset.tab === 'klanten')));
@@ -398,6 +407,7 @@ function laad(tab){
   else if(tab === 'log') laadLog();
   else if(tab === 'beveiliging') laadBeveiliging();
   else if(tab === 'bezoek') laadBezoek();
+  else if(tab === 'trechter') laadTrechter(); /* v1.17 */
   else if(tab === 'hulp') laadHulp();
 }
 
@@ -859,6 +869,40 @@ function bzToonVast(r, k){
   el.hidden = el.dataset.open !== '1';
 }
 document.getElementById('bzVernieuw').addEventListener('click', laadBezoek);
+/* ---- v1.17 (12 dec 2026): trechter (admin_trechter; worker v3.12.0 /tel met stap; app v9.30.0). Per dag en bron hoeveel
+   bezoeken elke stap haalden, met het percentage dat doorging vanaf de stap ervoor. Geen persoonsgegevens. ---- */
+const TR_KOLOM = [['pagina_start','Pagina gestart',null],['app_klaar','App geladen','pagina_start'],['foto_gekozen','Foto gekozen','app_klaar'],['controle_gestart','Controle gestart','foto_gekozen'],['controle_ok','Controle geslaagd','controle_gestart'],['controle_mislukt','Controle mislukt','controle_gestart'],['analyse_ok','Analyse geslaagd','foto_gekozen'],['analyse_fout','Analyse mislukt','foto_gekozen'],['account_gemaakt','Account gemaakt','analyse_ok']];
+let trDagen = 7, trBronKeus = '', trData = null;
+function trCellen(x){
+  return TR_KOLOM.map(([s, , basis]) => { const n = Number(x[s] || 0), b = basis ? Number(x[basis] || 0) : 0;
+    return '<td>' + bzGetal(n) + (basis && b > 0 ? '<div class="zacht">' + Math.round(100 * n / b) + '%</div>' : '') + '</td>'; }).join('');
+}
+function trSom(rijen){ const s = {}; for(const r of rijen) for(const [k] of TR_KOLOM) s[k] = (s[k] || 0) + Number(r[k] || 0); return s; }
+function trToon(){
+  const rijen = (trData && trData.rijen) || [];
+  const kop = '<table><thead><tr><th>%s</th>' + TR_KOLOM.map(k => '<th>' + esc(k[1]) + '</th>').join('') + '</tr></thead><tbody>';
+  const bronnen = [...new Set(rijen.map(r => r.bron))];
+  const per = bronnen.map(br => Object.assign({ bron: br }, trSom(rijen.filter(r => r.bron === br)))).sort((x, y) => (y.pagina_start + y.app_klaar) - (x.pagina_start + x.app_klaar));
+  document.getElementById('trTotaal').innerHTML = per.length ? kop.replace('%s', 'Bron') + per.map(x => '<tr><td><b>' + esc(x.bron) + '</b></td>' + trCellen(x) + '</tr>').join('')
+    + '<tr><td><b>Totaal</b></td>' + trCellen(trSom(rijen)) + '</tr></tbody></table>' : '<div class="zacht">Nog geen stappen geteld in deze periode.</div>';
+  const sel = document.getElementById('trBron');
+  sel.innerHTML = '<option value="">Alle bronnen</option>' + bronnen.map(br => '<option' + (br === trBronKeus ? ' selected' : '') + '>' + esc(br) + '</option>').join('');
+  const gefilterd = rijen.filter(r => !trBronKeus || r.bron === trBronKeus);
+  const dagen = [...new Set(gefilterd.map(r => r.dag))].sort().reverse();
+  document.getElementById('trDag').innerHTML = dagen.length ? kop.replace('%s', 'Dag') + dagen.map(d => '<tr><td style="white-space:nowrap"><b>' + esc(dag(d + 'T12:00:00Z')) + '</b></td>' + trCellen(trSom(gefilterd.filter(r => r.dag === d))) + '</tr>').join('') + '</tbody></table>'
+    : '<div class="zacht">Nog geen stappen geteld' + (trBronKeus ? ' voor deze bron' : '') + ' in deze periode.</div>';
+}
+async function laadTrechter(){
+  document.getElementById('trPeriodes').innerHTML = [[1, 'Vandaag'], [7, '7 dagen'], [30, '30 dagen'], [90, '90 dagen']].map(([d, n]) => '<button class="knop klein' + (trDagen === d ? '' : ' licht') + '" data-d="' + d + '">' + n + '</button>').join('');
+  document.getElementById('trPeriodes').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { trDagen = +b.dataset.d; laadTrechter(); }));
+  const mel = document.getElementById('trMelding');
+  let d; try{ d = await rpc('admin_trechter', { p_dagen: trDagen }); }catch(e){ melding(mel, e.message, 'fout'); return; }
+  melding(mel, ''); trData = d;
+  document.getElementById('trTijd').textContent = 'Bijgewerkt ' + dt(d.nu);
+  trToon();
+}
+document.getElementById('trVernieuw').addEventListener('click', laadTrechter);
+document.getElementById('trBron').addEventListener('change', e => { trBronKeus = e.target.value; trToon(); });
 /* ---- v1.14: Hulpbot-vragen (RPC admin_hulp met alle vragen; filters in de browser) ---- */
 let hpDagen = 30, hpData = null, hpKlaar = false;
 const HP_BRON = { pricing:'Prijzen', refund:'Terugbetaling', faq:'Veelgestelde vragen', app:'Werking van de app', handleiding:'Handleiding', vademecum:'Tenen lezen (inhoud)', privacy:'Privacy', terms:'Voorwaarden', support:'Contact', weigering:'Buiten het onderwerp (geweigerd)', nood:'Nood', onbekend:'Onbekend', afgekapt:'Afgekapt antwoord' };
