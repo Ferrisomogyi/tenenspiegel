@@ -289,8 +289,10 @@ footer{text-align:center;font-size:12px;color:var(--inkt-zacht);padding:26px}
     <div class="rij" style="margin-bottom:14px;flex-wrap:wrap;gap:8px"><span class="zacht">Periode</span><span id="trPeriodes" class="rij"></span><select id="trBron" style="max-width:280px"></select><span class="zacht" style="margin-left:auto">Geen IP-adressen, geen cookies, niets per persoon. Elke stap telt hooguit één keer per geopende pagina.</span></div>
     <div id="trMelding"></div>
     <div class="kaart tabelwrap" style="margin-bottom:14px"><h3>Per bron, hele periode</h3><div id="trTotaal"></div></div>
+    <div class="kaart tabelwrap" style="margin-bottom:14px"><h3>Boek-kliks per boek en winkel</h3><div id="trBoek"></div>
+      <div class="zacht" style="margin-top:8px">Kliks op de knoppen bij Lees het boek van Imre, in de gekozen periode. Per geopende pagina telt elk boek hooguit één keer. Een klik is nog geen verkoop: verkopen staan in het overzicht van Amazon Associates en Rakuten (Kobo).</div></div>
     <div class="kaart tabelwrap"><h3>Per dag</h3><div id="trDag"></div>
-      <div class="zacht" style="margin-top:8px">Onder elk getal staat hoeveel procent doorging vanaf de stap ervoor: app geladen van pagina gestart, foto van app geladen, controle van foto, analyse van foto, account van analyse. Controle mislukt kan samen met geslaagd voorkomen als de server het bewijs daarna toch afwijst. Een oude, al geïnstalleerde versie van de app stuurt nog geen Pagina gestart, daardoor kan App geladen soms hoger zijn. Analyses van ingelogde klanten tellen ook mee.</div></div>
+      <div class="zacht" style="margin-top:8px">Onder elk getal staat hoeveel procent doorging vanaf de stap ervoor: app geladen van pagina gestart, foto van app geladen, controle van foto, analyse van foto, account van analyse, boek-klik van analyse. Controle mislukt kan samen met geslaagd voorkomen als de server het bewijs daarna toch afwijst. Een oude, al geïnstalleerde versie van de app stuurt nog geen Pagina gestart, daardoor kan App geladen soms hoger zijn. Analyses van ingelogde klanten tellen ook mee.</div></div>
   </section>
   <section id="tab-hulp" hidden>
     <div class="kop-rij"><h2>Hulpbot-vragen</h2><span class="zacht" id="hpTijd"></span><button class="knop klein licht" id="hpVernieuw">Vernieuwen</button></div>
@@ -319,7 +321,7 @@ footer{text-align:center;font-size:12px;color:var(--inkt-zacht);padding:26px}
       <div id="hpLijst"></div></div>
   </section>
 </main>
-<footer>Toe Reading · Beheer 2.0 · v1.17 (12 dec 2026, tabblad Trechter: per dag en bron hoeveel bezoeken elke stap haalden) · alleen voor beheer, alle data via beveiligde admin-functies</footer>
+<footer>Toe Reading · Beheer 2.0 · v1.18 (16 dec 2026, Trechter: kolom Boek-klik en tabel per boek en winkel) · alleen voor beheer, alle data via beveiligde admin-functies</footer>
 
 <script>
 const SB_URL = 'https://kfdtppnwhljivbcutxcm.supabase.co';
@@ -871,7 +873,7 @@ function bzToonVast(r, k){
 document.getElementById('bzVernieuw').addEventListener('click', laadBezoek);
 /* ---- v1.17 (12 dec 2026): trechter (admin_trechter; worker v3.12.0 /tel met stap; app v9.30.0). Per dag en bron hoeveel
    bezoeken elke stap haalden, met het percentage dat doorging vanaf de stap ervoor. Geen persoonsgegevens. ---- */
-const TR_KOLOM = [['pagina_start','Pagina gestart',null],['app_klaar','App geladen','pagina_start'],['foto_gekozen','Foto gekozen','app_klaar'],['controle_gestart','Controle gestart','foto_gekozen'],['controle_ok','Controle geslaagd','controle_gestart'],['controle_mislukt','Controle mislukt','controle_gestart'],['analyse_ok','Analyse geslaagd','foto_gekozen'],['analyse_fout','Analyse mislukt','foto_gekozen'],['account_gemaakt','Account gemaakt','analyse_ok']];
+const TR_KOLOM = [['pagina_start','Pagina gestart',null],['app_klaar','App geladen','pagina_start'],['foto_gekozen','Foto gekozen','app_klaar'],['controle_gestart','Controle gestart','foto_gekozen'],['controle_ok','Controle geslaagd','controle_gestart'],['controle_mislukt','Controle mislukt','controle_gestart'],['analyse_ok','Analyse geslaagd','foto_gekozen'],['analyse_fout','Analyse mislukt','foto_gekozen'],['account_gemaakt','Account gemaakt','analyse_ok'],['boek_klik','Boek-klik','analyse_ok']]; /* v1.18 */
 let trDagen = 7, trBronKeus = '', trData = null;
 function trCellen(x){
   return TR_KOLOM.map(([s, , basis]) => { const n = Number(x[s] || 0), b = basis ? Number(x[basis] || 0) : 0;
@@ -885,6 +887,13 @@ function trToon(){
   const per = bronnen.map(br => Object.assign({ bron: br }, trSom(rijen.filter(r => r.bron === br)))).sort((x, y) => (y.pagina_start + y.app_klaar) - (x.pagina_start + x.app_klaar));
   document.getElementById('trTotaal').innerHTML = per.length ? kop.replace('%s', 'Bron') + per.map(x => '<tr><td><b>' + esc(x.bron) + '</b></td>' + trCellen(x) + '</tr>').join('')
     + '<tr><td><b>Totaal</b></td>' + trCellen(trSom(rijen)) + '</tr></tbody></table>' : '<div class="zacht">Nog geen stappen geteld in deze periode.</div>';
+  { /* v1.18: boek-kliks per boek en winkel (admin_trechter geeft 'boek' vanaf trechter_v2) */
+    const BN = { rt: 'Reading Toes', rbt: 'Reading Baby Toes' }, WN = { uk: 'Amazon VK', us: 'Amazon VS', de: 'Amazon Duitsland', kobo: 'Kobo' };
+    const bk = (trData && Array.isArray(trData.boek)) ? trData.boek : [], tot = bk.reduce((s, x) => s + Number(x.n || 0), 0);
+    document.getElementById('trBoek').innerHTML = bk.length ? '<table><thead><tr><th>Boek</th><th>Winkel</th><th>Kliks</th></tr></thead><tbody>' +
+      bk.map(x => '<tr><td>' + esc(BN[x.boek] || x.boek) + '</td><td>' + esc(WN[x.winkel] || x.winkel) + '</td><td>' + bzGetal(Number(x.n || 0)) + '</td></tr>').join('') +
+      '<tr><td><b>Totaal</b></td><td></td><td><b>' + bzGetal(tot) + '</b></td></tr></tbody></table>' : '<div class="zacht">Nog geen boek-kliks in deze periode.</div>';
+  }
   const sel = document.getElementById('trBron');
   sel.innerHTML = '<option value="">Alle bronnen</option>' + bronnen.map(br => '<option' + (br === trBronKeus ? ' selected' : '') + '>' + esc(br) + '</option>').join('');
   const gefilterd = rijen.filter(r => !trBronKeus || r.bron === trBronKeus);
