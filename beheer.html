@@ -289,6 +289,7 @@ footer{text-align:center;font-size:12px;color:var(--inkt-zacht);padding:26px}
     <div class="rij" style="margin-bottom:14px;flex-wrap:wrap;gap:8px"><span class="zacht">Periode</span><span id="trPeriodes" class="rij"></span><select id="trBron" style="max-width:280px"></select><span class="zacht" style="margin-left:auto">Geen IP-adressen, geen cookies, niets per persoon. Elke stap telt hooguit één keer per geopende pagina.</span></div>
     <div id="trMelding"></div>
     <div class="kaart tabelwrap" style="margin-bottom:14px"><h3>Per bron, hele periode</h3><div id="trTotaal"></div></div>
+    <div class="kaart tabelwrap" style="margin-bottom:14px"><h3>Landingspagina voor advertenties</h3><div id="trLanding"></div></div>
     <div class="kaart tabelwrap" style="margin-bottom:14px"><h3>Boek-kliks per boek en winkel</h3><div id="trBoek"></div>
       <div class="zacht" style="margin-top:8px">Kliks op de knoppen bij Lees het boek van Imre, in de gekozen periode. Per geopende pagina telt elk boek hooguit één keer. Een klik is nog geen verkoop: verkopen staan in het overzicht van Amazon Associates en Rakuten (Kobo).</div></div>
     <div class="kaart tabelwrap"><h3>Per dag</h3><div id="trDag"></div>
@@ -321,7 +322,7 @@ footer{text-align:center;font-size:12px;color:var(--inkt-zacht);padding:26px}
       <div id="hpLijst"></div></div>
   </section>
 </main>
-<footer>Toe Reading · Beheer 2.0 · v1.18 (16 dec 2026, Trechter: kolom Boek-klik en tabel per boek en winkel) · alleen voor beheer, alle data via beveiligde admin-functies</footer>
+<footer>Toe Reading · Beheer 2.0 · v1.19 (22 dec 2026, Trechter: landingspagina start.html) · alleen voor beheer, alle data via beveiligde admin-functies</footer>
 
 <script>
 const SB_URL = 'https://kfdtppnwhljivbcutxcm.supabase.co';
@@ -893,6 +894,15 @@ function trToon(){
     document.getElementById('trBoek').innerHTML = bk.length ? '<table><thead><tr><th>Boek</th><th>Winkel</th><th>Kliks</th></tr></thead><tbody>' +
       bk.map(x => '<tr><td>' + esc(BN[x.boek] || x.boek) + '</td><td>' + esc(WN[x.winkel] || x.winkel) + '</td><td>' + bzGetal(Number(x.n || 0)) + '</td></tr>').join('') +
       '<tr><td><b>Totaal</b></td><td></td><td><b>' + bzGetal(tot) + '</b></td></tr></tbody></table>' : '<div class="zacht">Nog geen boek-kliks in deze periode.</div>';
+  }
+  { /* v1.19: landingspagina start.html (admin_trechter geeft landing_* en 'vorm' vanaf trechter_v3) */
+    const VN = { rond: 'Rond', hoekig: 'Hoekig', blok: 'Blokvorm', puntig: 'Puntig', spatel: 'Spatelvorm', reservoir: 'Reservoir' };
+    const som = (br, k) => rijen.filter(r => br === null || r.bron === br).reduce((s, r) => s + Number(r[k] || 0), 0);
+    const cel = (n, b) => '<td>' + bzGetal(n) + (b > 0 ? '<div class="zacht">' + Math.round(100 * n / b) + '%</div>' : '') + '</td>';
+    const rij = (naam, br) => { const a = som(br, 'landing_start'), t = som(br, 'landing_vorm'), k = som(br, 'landing_knop'); return '<tr><td><b>' + esc(naam) + '</b></td><td>' + bzGetal(a) + '</td>' + cel(t, a) + cel(k, a) + '</tr>'; };
+    const met = bronnen.filter(br => som(br, 'landing_start') + som(br, 'landing_vorm') + som(br, 'landing_knop') > 0), vm = (trData && Array.isArray(trData.vorm)) ? trData.vorm : [];
+    document.getElementById('trLanding').innerHTML = (met.length ? '<table><thead><tr><th>Bron</th><th>Pagina geopend</th><th>Vorm aangetikt</th><th>Naar de foto</th></tr></thead><tbody>' +
+      met.map(br => rij(br, br)).join('') + rij('Totaal', null) + '</tbody></table><p class="zacht">Percentages gerekend vanaf Pagina geopend.' + (vm.length ? ' Eerst aangetikt: ' + vm.map(x => esc(VN[x.vorm] || x.vorm) + ' ' + bzGetal(Number(x.n || 0))).join(', ') + '.' : '') + '</p>' : '<div class="zacht">Nog geen bezoek aan de landingspagina in deze periode.</div>');
   }
   const sel = document.getElementById('trBron');
   sel.innerHTML = '<option value="">Alle bronnen</option>' + bronnen.map(br => '<option' + (br === trBronKeus ? ' selected' : '') + '>' + esc(br) + '</option>').join('');
